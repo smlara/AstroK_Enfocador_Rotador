@@ -25,6 +25,26 @@ function togglePasswordVisibility(inputId, buttonElement) {
     }
 }
 
+// Potencias del ESP32 (wifi_power_t) en cuartos de dBm. El SuperMini C3 falla
+// a potencia alta: por defecto 7 dBm en la red y 5 dBm en el AP (como el firmware).
+const TX_POWERS = [78, 68, 60, 52, 44, 34, 28, 20, 8];
+
+function fillTxPower(id, value) {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    sel.innerHTML = "";
+    let best = TX_POWERS[0];
+    TX_POWERS.forEach(q => { if (Math.abs(q - value) < Math.abs(best - value)) best = q; });
+    const lang = localStorage.getItem("language") || undefined;
+    TX_POWERS.forEach(q => {
+        const o = document.createElement("option");
+        o.value = q;
+        o.textContent = (q / 4).toLocaleString(lang) + " dBm";
+        o.selected = q === best;
+        sel.appendChild(o);
+    });
+}
+
 async function setLanguage(lang) {
     localStorage.setItem("language", lang);
     await translatePage();
@@ -134,6 +154,8 @@ async function loadConfig() {
             document.getElementById("ap_password").value = currentConfig.wifi.ap_password || "";
             document.getElementById("wifi_timeout").value = currentConfig.wifi.timeout_ms || 1000;
             document.getElementById("wifi_retries").value = currentConfig.wifi.retries || 10;
+            fillTxPower("wifi_tx_power", currentConfig.wifi.tx_power ?? 28);
+            fillTxPower("wifi_ap_tx_power", currentConfig.wifi.ap_tx_power ?? 20);
             const nets = currentConfig.wifi.networks || [];
             document.getElementById("networks-container").innerHTML = "";
             nets.forEach(n => addNetwork(n.ssid, n.password));
@@ -256,6 +278,8 @@ async function saveConfig() {
             ap_password: document.getElementById('ap_password').value,
             timeout_ms: parseInt(document.getElementById('wifi_timeout').value),
             retries: parseInt(document.getElementById('wifi_retries').value),
+            tx_power: parseInt(document.getElementById('wifi_tx_power').value) || 28,
+            ap_tx_power: parseInt(document.getElementById('wifi_ap_tx_power').value) || 20,
             networks: nets
         }
     };

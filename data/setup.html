@@ -221,6 +221,15 @@
                 <label data-i18n="wifiRetries">Reintentos por red:</label>
                 <input type="number" id="wifi_retries" value="10">
             </div>
+            <div class="form-group">
+                <label for="wifi_tx_power" data-i18n="wifiTxPower">Potencia WiFi en la red:</label>
+                <select id="wifi_tx_power"></select>
+            </div>
+            <div class="form-group">
+                <label for="wifi_ap_tx_power" data-i18n="wifiApTxPower">Potencia WiFi en el punto de acceso:</label>
+                <select id="wifi_ap_tx_power"></select>
+                <small class="hint-text" data-i18n="txPowerHint">El ESP32-C3 SuperMini falla a potencia alta: si no conecta o se corta, bájala.</small>
+            </div>
 
             <div class="form-group">
                 <label data-i18n="knownNetworks">Redes Conocidas (SSID / Password):</label>
