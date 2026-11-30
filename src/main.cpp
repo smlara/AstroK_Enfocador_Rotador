@@ -10,6 +10,7 @@
 #include "AlpacaServer.h"
 #include "BleLink.h"
 #include <esp_mac.h>
+#include <esp_log.h>
 #include <LittleFS.h>
 #include <ArduinoJson.h>
 #include <Preferences.h>
@@ -162,6 +163,8 @@ void setup() {
     // comando no llegaba nunca entero. Debe ajustarse antes de begin().
     Serial.setRxBufferSize(2048);
     Serial.begin(115200);
+    // Sin registro de ESP-IDF (WiFi, BLE): el USB es solo del protocolo.
+    esp_log_level_set("*", ESP_LOG_NONE);
 
     EEPROM.begin(512);
     

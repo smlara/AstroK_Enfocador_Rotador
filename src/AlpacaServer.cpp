@@ -79,6 +79,16 @@ void AlpacaServer::begin(bool forceAP) {
     bool wifiConnected = false;
     WiFi.mode(WIFI_STA);
 
+#if CONFIG_IDF_TARGET_ESP32C3
+    // El SuperMini C3 no emite bien a potencia alta (antena junto al
+    // cristal). Medido en una placa: a 15 dBm o mas la estacion no conecta y
+    // a 8,5 dBm conecta sin perdidas; el AP se ve seguro a 5 dBm. Claves
+    // tx_power y ap_tx_power de la config, en cuartos de dBm (34 = 8,5 dBm).
+    wifi_power_t txPower = (wifi_power_t)(int)(wifiDoc["wifi"]["tx_power"] | (int)WIFI_POWER_8_5dBm);
+    wifi_power_t apTxPower = (wifi_power_t)(int)(wifiDoc["wifi"]["ap_tx_power"] | (int)WIFI_POWER_5dBm);
+    WiFi.setTxPower(txPower);
+#endif
+
     String finalApName = "AstroK_AP";
     String finalApPass = "";
 
@@ -165,6 +175,9 @@ void AlpacaServer::begin(bool forceAP) {
             apOk = WiFi.softAP(finalApName.c_str());
         }
         (void)apOk; // Solo se consulta en el log de diagnóstico (DEBUG_WIFI)
+#if CONFIG_IDF_TARGET_ESP32C3
+        WiFi.setTxPower(apTxPower);
+#endif
         tickDelay(100); // Deja que el AP termine de levantarse antes de leer su estado
         WIFI_LOG("[WiFi] softAP('%s') -> %s, IP=%s, canal=%d, clientes=%d\n", finalApName.c_str(),
                  apOk ? "OK" : "FALLO", WiFi.softAPIP().toString().c_str(),
