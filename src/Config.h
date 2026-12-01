@@ -116,9 +116,11 @@ extern long accelerationGlobal;
 // la app no bajan de 100 (la app sube a 100 cualquier valor menor al
 // cargarlo). El precio es OLA/OLB en :DS#, que aqui no son averia.
 //
-// Con corriente en reposo: con 42,5:1 el iman retiene mucho menos que en el
-// 35BY48 (120:1), y con el eje suelto el anillo se podia mover entre
-// movimientos. Sin StallGuard: a esta corriente SG no da lectura util.
+// Sin corriente en reposo: el iman por la reductora de 42,5:1 retiene el
+// anillo sin moverse, comprobado con 3 idas y vueltas de 180 grados que
+// vuelven clavadas. Con corriente, la bobina saturada gastaria ~1,7 W en
+// parado, que es casi siempre. Sin StallGuard: a esta corriente SG no da
+// lectura util.
 //
 // Velocidad, medida a 8 micropasos con 3 idas y vueltas de 180 grados contra
 // una marca: 400 y 600 pasos/s vuelven clavados; 800 pierde pasos. Con la
@@ -130,7 +132,7 @@ extern long accelerationGlobal;
 // en micropasos de 8. Sin probar como enfocador.
 #define DEFAULT_FOCUSER_MICROSTEPS 8
 #define DEFAULT_FOCUSER_CURRENT_MA 100
-#define DEFAULT_FOCUSER_HOLD_CURRENT_MA 100
+#define DEFAULT_FOCUSER_HOLD_CURRENT_MA 0
 #define DEFAULT_FOCUSER_STALL_THRESHOLD 0
 #define DEFAULT_FOCUSER_MAX_SPEED 600
 #define DEFAULT_FOCUSER_ACCELERATION 300
@@ -141,7 +143,7 @@ extern long accelerationGlobal;
 #define DEFAULT_ROTATOR_MICROSTEPS 8
 #define DEFAULT_ROTATOR_STEPS_PER_DEGREE 45.3333
 #define DEFAULT_ROTATOR_CURRENT_MA 100
-#define DEFAULT_ROTATOR_HOLD_CURRENT_MA 100
+#define DEFAULT_ROTATOR_HOLD_CURRENT_MA 0
 #define DEFAULT_ROTATOR_STALL_THRESHOLD 0
 #define DEFAULT_ROTATOR_MAX_SPEED 600
 #define DEFAULT_ROTATOR_ACCELERATION 300
