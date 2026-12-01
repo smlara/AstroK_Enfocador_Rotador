@@ -31,7 +31,7 @@ Controlador DIY totalmente open-source para un **enfocador** de telescopio o un 
 |------------|-------------|
 | ESP32-C3 SuperMini | Microcontrolador con USB nativo y WiFi |
 | Módulo TMC2209 | Driver de motor paso a paso, configurado por UART |
-| Motor paso a paso | NEMA 17 (17HS4023), motor con reductora 35BY48 (120:1) para enfocadores, o 35BYJ46 (conectado como bipolar, calibracion provisional) para rotadores |
+| Motor paso a paso | NEMA 17 (17HS4023), motor con reductora 35BY48 (120:1) para enfocadores, o 35BYJ46 (42,5:1, conectado como bipolar) para rotadores |
 | OLED SSD1306 | Pantalla I2C 128×32 px |
 | Encoder rotatorio | EC11 o compatible, con pulsador |
 | Alimentación | 12 V para el motor |
@@ -46,7 +46,7 @@ El diseño de la PCB y la lista de materiales están en [pcb/](pcb/).
 |:-----:|------------|-----------------|
 | 1 | ESP32-C3 SuperMini | USB-C |
 | 1 | Módulo TMC2209 | Modo UART |
-| 1 | Motor paso a paso | 17HS4023, 35BY48 (120:1) o 35BYJ46 (bipolar) |
+| 1 | Motor paso a paso | 17HS4023, 35BY48 (120:1) o 35BYJ46 (42,5:1, bipolar) |
 | 1 | Pantalla OLED | SSD1306, 128×32 px, I2C, 3.3 V |
 | 1 | Encoder rotatorio | EC11 o compatible, con pulsador |
 | 1 | Jumper | Selección de modo enfocador / rotador |

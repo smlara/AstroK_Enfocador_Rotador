@@ -94,19 +94,16 @@ extern long accelerationGlobal;
 // Variante de motor 35BYJ46
 // =================================================================
 // Con MOTOR_35BYJ46: un 35BYJ46 de iman permanente (7,5 grados, 48 pasos por
-// vuelta) con reductora, a 12 V, pensado como rotador. Se trata como el
-// 35BY48 pero es mas flojo. Suele venir unipolar: el TMC2209 solo mueve
+// vuelta) con reductora 42,5:1, a 12 V, pensado como rotador. Se trata como
+// el 35BY48 pero es mas flojo. Suele venir unipolar: el TMC2209 solo mueve
 // bipolares, asi que hay que dejar los comunes al aire (6 cables) o
 // separarlos dentro del motor (5 cables). Una bobina va en los pines 1-2 de
 // MOTOR1 y la otra en los 3-4.
 //
-// VALORES PROVISIONALES. El unico motor probado se abrio para pasarlo a
-// bipolar y desde entonces pierde pasos de vez en cuando (algo roza dentro),
-// asi que la reduccion no esta medida de verdad. Lo que se sabe:
-//  - No es la 85:1 de las fichas: con ella (90,67 pasos/grado a 8
-//    micropasos) una vuelta mandada daba unas 2 1/4 vueltas del anillo.
-//  - Las vueltas de prueba dieron 40,3, 35,3 y 46,1 pasos/grado; lo de abajo
-//    es la ultima calibracion a ojo contra una marca, ~32,4:1.
+// Hay 35BYJ46 con varias reducciones (las fichas tambien dan 85:1). La de
+// este se midio en placa: 5 vueltas contra una marca dieron 2041 pasos
+// enteros por vuelta, a 1 grado en 5 vueltas de los 48 * 42,5 = 2040 de la
+// 42,5:1 de catalogo. Con otra reduccion solo cambia steps_per_degree.
 #elif defined(MOTOR_35BYJ46)
 // Comun a los dos modos.
 //
@@ -119,34 +116,35 @@ extern long accelerationGlobal;
 // la app no bajan de 100 (la app sube a 100 cualquier valor menor al
 // cargarlo). El precio es OLA/OLB en :DS#, que aqui no son averia.
 //
-// Con corriente en reposo: con una reductora de ~32:1 el iman retiene mucho
-// menos que en el 35BY48, y con el eje suelto el anillo se podia mover entre
+// Con corriente en reposo: con 42,5:1 el iman retiene mucho menos que en el
+// 35BY48 (120:1), y con el eje suelto el anillo se podia mover entre
 // movimientos. Sin StallGuard: a esta corriente SG no da lectura util.
 //
-// Velocidad: a 8 micropasos, 1200 pasos/s (150 enteros/s) vibra y pierde
-// pasos; 400 (50 enteros/s) va suave. Con la bobina entera la inductancia es
-// alta y el par cae pronto con la velocidad.
+// Velocidad, medida a 8 micropasos con 3 idas y vueltas de 180 grados contra
+// una marca: 400 y 600 pasos/s vuelven clavados; 800 pierde pasos. Con la
+// bobina entera la inductancia es alta y el par cae pronto con la velocidad.
+// Se deja 600, que es el ultimo que paso.
 
-// Enfocador: los mismos 8 micropasos y 400 pasos/s que el rotador. A paso
-// entero, el minimo que admite la configuracion (100 pasos/s) ya seria el
-// doble de lo que va suave. Sin probar como enfocador.
+// Enfocador: los mismos 8 micropasos y 600 pasos/s que el rotador. A paso
+// entero, el minimo que admite la configuracion (100 pasos/s) ya serian 800
+// en micropasos de 8. Sin probar como enfocador.
 #define DEFAULT_FOCUSER_MICROSTEPS 8
 #define DEFAULT_FOCUSER_CURRENT_MA 100
 #define DEFAULT_FOCUSER_HOLD_CURRENT_MA 100
 #define DEFAULT_FOCUSER_STALL_THRESHOLD 0
-#define DEFAULT_FOCUSER_MAX_SPEED 400
-#define DEFAULT_FOCUSER_ACCELERATION 200
+#define DEFAULT_FOCUSER_MAX_SPEED 600
+#define DEFAULT_FOCUSER_ACCELERATION 300
 
-// Rotador, con la salida moviendo el anillo directamente. 34,5861 pasos/grado
-// a 8 micropasos son 12451 por vuelta (~1556 enteros). 400 pasos/s son unos
-// 11,6 grados/s en el anillo.
+// Rotador, con la salida moviendo el anillo directamente: 2040 pasos enteros
+// por vuelta, 5,667 por grado, 45,333 a 8 micropasos. 600 pasos/s son unos
+// 13 grados/s en el anillo, media vuelta en ~15 s.
 #define DEFAULT_ROTATOR_MICROSTEPS 8
-#define DEFAULT_ROTATOR_STEPS_PER_DEGREE 34.5861
+#define DEFAULT_ROTATOR_STEPS_PER_DEGREE 45.3333
 #define DEFAULT_ROTATOR_CURRENT_MA 100
 #define DEFAULT_ROTATOR_HOLD_CURRENT_MA 100
 #define DEFAULT_ROTATOR_STALL_THRESHOLD 0
-#define DEFAULT_ROTATOR_MAX_SPEED 400
-#define DEFAULT_ROTATOR_ACCELERATION 200
+#define DEFAULT_ROTATOR_MAX_SPEED 600
+#define DEFAULT_ROTATOR_ACCELERATION 300
 #endif
 
 // StallGuard solo mide bien por encima de cierta velocidad: arrancando desde
