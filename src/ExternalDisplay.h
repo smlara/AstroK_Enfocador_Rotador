@@ -56,7 +56,15 @@ private:
     uint8_t _tamMensaje;
     unsigned long _encendidaHasta;
 
+    // Lo ultimo enviado al OLED, para no repetir un volcado identico.
+    uint8_t _enviado[SCREEN_WIDTH * ((SCREEN_HEIGHT + 7) / 8)];
+    bool _hayEnviado;
+
     void encender(bool on);
+    // display.display() solo si el contenido ha cambiado, y luego fijarLed().
+    void volcar();
+    // Reescribe el LED WS2812 que comparte pin con SDA (ver PIN_LED_RGB).
+    void fijarLed();
     // Alarga el plazo de encendido a ms desde ahora (nunca lo acorta).
     void mantenerEncendida(unsigned long ms);
 

@@ -22,6 +22,10 @@ $descripciones = [
         'en' => 'ZWO EAF 35BY48 motor (12 V, 120:1 gearbox), meant as a focuser. The mode is still set by the jumper.',
         'es' => 'Motor 35BY48 del ZWO EAF (12 V, reductora 120:1), pensado como enfocador. El modo lo sigue decidiendo el jumper.',
     ],
+    '35BYJ46' => [
+        'en' => '35BYJ46 geared motor (12 V) wired as bipolar, meant as a rotator. Provisional calibration. The mode is still set by the jumper.',
+        'es' => 'Motor 35BYJ46 con reductora (12 V) conectado como bipolar, pensado como rotador. Calibracion provisional. El modo lo sigue decidiendo el jumper.',
+    ],
 ];
 
 $firmwares = [];

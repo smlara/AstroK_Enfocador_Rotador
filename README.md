@@ -31,7 +31,7 @@ A fully open-source DIY controller for a telescope **focuser** or a camera **rot
 |-----------|-------------|
 | ESP32-C3 SuperMini | Microcontroller with native USB and WiFi |
 | TMC2209 module | Stepper driver, configured over UART |
-| Stepper motor | NEMA 17 (17HS4023), or 35BY48 geared motor (120:1) for focusers |
+| Stepper motor | NEMA 17 (17HS4023), 35BY48 geared motor (120:1) for focusers, or 35BYJ46 geared motor (wired as bipolar, provisional calibration) for rotators |
 | OLED SSD1306 | 128×32 px I2C display |
 | Rotary encoder | EC11 or compatible, with push button |
 | Power supply | 12 V for the motor |
@@ -46,7 +46,7 @@ The PCB design and bill of materials are in [pcb/](pcb/).
 |:---:|-----------|-------|
 | 1 | ESP32-C3 SuperMini | USB-C |
 | 1 | TMC2209 module | UART mode |
-| 1 | Stepper motor | 17HS4023 or 35BY48 (120:1) |
+| 1 | Stepper motor | 17HS4023, 35BY48 (120:1) or 35BYJ46 (bipolar) |
 | 1 | OLED display | SSD1306, 128×32 px, I2C, 3.3 V |
 | 1 | Rotary encoder | EC11 or compatible, with push button |
 | 1 | Jumper | Focuser / rotator mode selection |
@@ -101,6 +101,9 @@ pio run -e astrok-c3 -t upload
 
 # Or for the 35BY48 geared motor
 pio run -e astrok-c3-35by48 -t upload
+
+# Or for the 35BYJ46 geared motor (bipolar wiring)
+pio run -e astrok-c3-35byj46 -t upload
 
 # Upload the web configuration page
 pio run -e astrok-c3 -t uploadfs

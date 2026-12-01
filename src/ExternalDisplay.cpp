@@ -3,7 +3,7 @@
 
 ExternalDisplay::ExternalDisplay()
     : display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET), _enabled(false),
-      _encendida(true), _fijo(false), _tamMensaje(1), _encendidaHasta(0) {}
+      _encendida(true), _fijo(false), _tamMensaje(1), _encendidaHasta(0), _hayEnviado(false) {}
 
 void ExternalDisplay::begin()
 {
@@ -12,6 +12,7 @@ void ExternalDisplay::begin()
     {
         // OLED no encontrado. Continuando sin pantalla...
         _enabled = false;
+        fijarLed(); // la busqueda de la direccion ya ha pasado por SDA
         return;
     }
 
@@ -19,7 +20,7 @@ void ExternalDisplay::begin()
     display.setRotation(OLED_ROTATION); // Pantalla montada al reves
     display.clearDisplay();
     display.setTextColor(SSD1306_WHITE);
-    display.display();
+    volcar();
     _encendidaHasta = millis() + OLED_ENCENDIDA_INICIO_MS;
 }
 
@@ -28,6 +29,50 @@ void ExternalDisplay::encender(bool on)
     if (on == _encendida) return; // cada comando es una transaccion I2C
     display.ssd1306_command(on ? SSD1306_DISPLAYON : SSD1306_DISPLAYOFF);
     _encendida = on;
+    fijarLed();
+}
+
+void ExternalDisplay::volcar()
+{
+    // Sin cambios no se manda nada: ahorra los ~25 ms de I2C y, en las placas
+    // con WS2812 en SDA, el destello blanco que cada volcado le provoca.
+    // DISPLAYOFF conserva la RAM de la pantalla, asi que lo enviado sigue
+    // valiendo al volver a encenderla.
+    uint8_t *buf = display.getBuffer();
+    if (_hayEnviado && memcmp(buf, _enviado, sizeof(_enviado)) == 0)
+        return;
+    display.display();
+    memcpy(_enviado, buf, sizeof(_enviado));
+    _hayEnviado = true;
+    fijarLed();
+}
+
+void ExternalDisplay::fijarLed()
+{
+#ifdef PIN_LED_RGB
+    // Ver PIN_LED_RGB en Config.h. El RMT toma el pin, manda los 24 bits
+    // (G, R, B, el mas alto primero, a 100 ns por tick) y deja la linea baja
+    // mas de 280 us, que es lo que hace al WS2812 quedarse con el color.
+    // Luego el pin vuelve al I2C: Wire.begin() no lo reconecta si el bus ya
+    // esta iniciado, de ahi el end().
+    rmt_obj_t *rmt = rmtInit(PIN_LED_RGB, RMT_TX_MODE, RMT_MEM_64);
+    if (rmt) {
+        rmtSetTick(rmt, 100);
+        rmt_data_t bits[24];
+        for (int i = 0; i < 24; i++) {
+            bool uno = LED_RGB_BRILLO & (0x80 >> (i % 8));
+            bits[i].level0 = 1;
+            bits[i].duration0 = uno ? 8 : 4;
+            bits[i].level1 = 0;
+            bits[i].duration1 = uno ? 4 : 8;
+        }
+        rmtWriteBlocking(rmt, bits, 24);
+        delayMicroseconds(300);
+        rmtDeinit(rmt);
+    }
+    Wire.end();
+    Wire.begin(PIN_SDA, PIN_SCL);
+#endif
 }
 
 void ExternalDisplay::mantenerEncendida(unsigned long ms)
@@ -130,7 +175,7 @@ void ExternalDisplay::actualizar(long posActual, long posTarget, int multiplicad
     display.setCursor(SCREEN_WIDTH - bw, multY);
     display.print(multTxt);
 
-    display.display();
+    volcar();
 }
 
 void ExternalDisplay::mostrarMensaje(String msg, uint8_t size, bool fijo)
@@ -165,7 +210,7 @@ void ExternalDisplay::refrescarMensaje()
     if (y < ZONA_INFERIOR_Y) y = ZONA_INFERIOR_Y;
     display.setCursor(0, y);
     display.println(msg);
-    display.display();
+    volcar();
 }
 
 void ExternalDisplay::mostrarProgreso(int porcentaje, bool web)
@@ -195,7 +240,7 @@ void ExternalDisplay::mostrarProgreso(int porcentaje, bool web)
     int relleno = (SCREEN_WIDTH - 4) * porcentaje / 100;
     if (relleno > 0)
         display.fillRect(2, ZONA_INFERIOR_Y + 2, relleno, alto - 4, SSD1306_WHITE);
-    display.display();
+    volcar();
 }
 
 void ExternalDisplay::mostrarConexionWiFi(String status, String info) {
@@ -212,5 +257,5 @@ void ExternalDisplay::mostrarConexionWiFi(String status, String info) {
     display.setCursor(0, SCREEN_HEIGHT - 8);
     display.println(info);
 
-    display.display();
+    volcar();
 }
