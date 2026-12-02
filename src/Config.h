@@ -101,9 +101,9 @@ extern long accelerationGlobal;
 // MOTOR1 y la otra en los 3-4.
 //
 // Hay 35BYJ46 con varias reducciones (las fichas tambien dan 85:1). La de
-// este se midio en placa: 5 vueltas contra una marca dieron 2041 pasos
-// enteros por vuelta, a 1 grado en 5 vueltas de los 48 * 42,5 = 2040 de la
-// 42,5:1 de catalogo. Con otra reduccion solo cambia steps_per_degree.
+// este se midio en placa: 5 vueltas de la polea contra una marca dieron 2041
+// pasos enteros por vuelta, a 1 grado en 5 vueltas de los 48 * 42,5 = 2040 de
+// la 42,5:1 de catalogo. Con otra reduccion solo cambia steps_per_degree.
 #elif defined(MOTOR_35BYJ46)
 // Comun a los dos modos.
 //
@@ -116,37 +116,41 @@ extern long accelerationGlobal;
 // la app no bajan de 100 (la app sube a 100 cualquier valor menor al
 // cargarlo). El precio es OLA/OLB en :DS#, que aqui no son averia.
 //
-// Sin corriente en reposo: el iman por la reductora de 42,5:1 retiene el
-// anillo sin moverse, comprobado con 3 idas y vueltas de 180 grados que
+// Sin corriente en reposo: el iman por la reductora de 42,5:1 retiene la
+// salida sin moverse, comprobado con 3 idas y vueltas de 180 grados que
 // vuelven clavadas. Con corriente, la bobina saturada gastaria ~1,7 W en
 // parado, que es casi siempre. Sin StallGuard: a esta corriente SG no da
 // lectura util.
 //
-// Velocidad, medida a 8 micropasos con 3 idas y vueltas de 180 grados contra
-// una marca: 400 y 600 pasos/s vuelven clavados; 800 pierde pasos. Con la
-// bobina entera la inductancia es alta y el par cae pronto con la velocidad.
-// Se deja 600, que es el ultimo que paso.
+// Velocidad, medida a 12 V y 8 micropasos con el rotador montado, con idas y
+// vueltas de 90 grados contra una marca: 1200, 2400 y 3600 pasos/s vuelven
+// clavados (a 5 V, por error, ya perdia a 800). Por encima de ~2400 manda el
+// bucle y no el motor: pidiendo 3600 los pasos reales rondan los 2800, porque
+// AccelStepper comparte el procesador con WiFi, BLE y la pantalla. Se deja
+// 2400, con margen de par y de bucle.
 
-// Enfocador: los mismos 8 micropasos y 600 pasos/s que el rotador. A paso
-// entero, el minimo que admite la configuracion (100 pasos/s) ya serian 800
-// en micropasos de 8. Sin probar como enfocador.
+// Enfocador: los mismos 8 micropasos y 2400 pasos/s que el rotador (300
+// pasos enteros/s del motor). Sin probar como enfocador.
 #define DEFAULT_FOCUSER_MICROSTEPS 8
 #define DEFAULT_FOCUSER_CURRENT_MA 100
 #define DEFAULT_FOCUSER_HOLD_CURRENT_MA 0
 #define DEFAULT_FOCUSER_STALL_THRESHOLD 0
-#define DEFAULT_FOCUSER_MAX_SPEED 600
-#define DEFAULT_FOCUSER_ACCELERATION 300
+#define DEFAULT_FOCUSER_MAX_SPEED 2400
+#define DEFAULT_FOCUSER_ACCELERATION 1200
 
-// Rotador, con la salida moviendo el anillo directamente: 2040 pasos enteros
-// por vuelta, 5,667 por grado, 45,333 a 8 micropasos. 600 pasos/s son unos
-// 13 grados/s en el anillo, media vuelta en ~15 s.
+// Rotador AstroK, con su correa: la misma que con el NEMA 17 pedia 37,75
+// pasos/grado a 8 micropasos, o sea ~8,49:1. Con el motor (2040 pasos enteros
+// por vuelta, 45,333 por grado de su polea a 8 micropasos) salen 385,1, y una
+// vuelta completa del rotador en cada sentido vuelve clavada a la marca. Con
+// la polea moviendo el anillo directamente serian 45,3333. 2400 pasos/s son
+// ~6 grados/s, 90 grados en ~16 s.
 #define DEFAULT_ROTATOR_MICROSTEPS 8
-#define DEFAULT_ROTATOR_STEPS_PER_DEGREE 45.3333
+#define DEFAULT_ROTATOR_STEPS_PER_DEGREE 385.1
 #define DEFAULT_ROTATOR_CURRENT_MA 100
 #define DEFAULT_ROTATOR_HOLD_CURRENT_MA 0
 #define DEFAULT_ROTATOR_STALL_THRESHOLD 0
-#define DEFAULT_ROTATOR_MAX_SPEED 600
-#define DEFAULT_ROTATOR_ACCELERATION 300
+#define DEFAULT_ROTATOR_MAX_SPEED 2400
+#define DEFAULT_ROTATOR_ACCELERATION 1200
 #endif
 
 // StallGuard solo mide bien por encima de cierta velocidad: arrancando desde
