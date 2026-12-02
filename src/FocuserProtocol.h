@@ -22,7 +22,7 @@
  * 
  * === SETTERS (SET) ===
  * :SNXXXX# -> Set New Target Position (XXXX is 16-bit HEX steps)
- *             - Rotator: shortest path from the current shaft position (RotadorCamino.h).
+ *             - Rotator: never more than half a turn either side of the cable-neutral point (RotadorCamino.h).
  * :SPXXXX# -> Set Current Position / Sync (XXXX is 16-bit HEX steps)
  * :SDXX#   -> Set Motor Delay (Ignored)
  * :SCXXXX# -> Set Temperature Coefficient (aceptado y descartado, no hay sensor)

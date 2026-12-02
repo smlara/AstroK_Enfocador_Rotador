@@ -9,6 +9,7 @@
 #include "TMC2226Manager.h"
 #include "AlpacaServer.h"
 #include "BleLink.h"
+#include "RotadorCamino.h"
 #include <esp_mac.h>
 #include <esp_log.h>
 #include <LittleFS.h>
@@ -33,6 +34,22 @@ uint8_t stallThresholdGlobal = DEFAULT_FOCUSER_STALL_THRESHOLD;
 
 AccelStepper stepper(AccelStepper::DRIVER, PIN_STEP, PIN_DIR);
 long targetPos = 0;
+
+// Rotador: ángulo = contador + este desfase (lo cambia el sync). Ver
+// RotadorCamino.h.
+long rotadorDesfasePasos = 0;
+
+// Posición del rotador en EEPROM, aparte de la del enfocador (que está en
+// EEPROM_ADDR): el contador desde los cables neutros y el desfase del sync.
+// Antes el rotador arrancaba siempre en 0, y apagarlo con los cables medio
+// girados dejaba el límite de una vuelta corrido.
+struct PosicionRotador {
+    uint32_t marca;
+    long contador;
+    long desfase;
+};
+#define EEPROM_ADDR_ROTADOR 16
+#define MARCA_ROTADOR 0x524B4131UL // "AKR1"
 
 ExternalDisplay oled;
 FocuserProtocol protocolo(stepper, targetPos, isRotator, rotatorReverse);
@@ -144,6 +161,7 @@ void aplicarConfigMotor() {
         double factor = (double)micropasos / (double)microstepsAplicados;
         targetPos = (long)llround(targetPos * factor);
         stepper.setCurrentPosition((long)llround(stepper.currentPosition() * factor));
+        rotadorDesfasePasos = (long)llround(rotadorDesfasePasos * factor);
     }
     microstepsAplicados = micropasos;
 
@@ -267,10 +285,19 @@ void setup() {
     // Recuperar posición de EEPROM
     EEPROM.get(EEPROM_ADDR, targetPos);
     
-    // Si es rotador, forzamos a POSICION_CENTRAL al iniciar
-    // Si es enfocador, recuperamos la guardada (y la validamos)
+    // Los dos recuperan la guardada. El rotador, de su propio bloque: si no
+    // lo hay (primer arranque con este firmware) o se sale de la ventana de
+    // los cables, el punto en que arranca queda como neutro y 0.
     if (isRotator) {
-        targetPos = POSICION_CENTRAL;
+        PosicionRotador pr;
+        EEPROM.get(EEPROM_ADDR_ROTADOR, pr);
+        if (pr.marca == MARCA_ROTADOR && rotadorAcotar(pr.contador) == pr.contador) {
+            targetPos = pr.contador;
+            rotadorDesfasePasos = rotadorModulo(pr.desfase, rotadorPasosPorVuelta());
+        } else {
+            targetPos = POSICION_CENTRAL;
+            rotadorDesfasePasos = 0;
+        }
     } else {
         if (targetPos < 0 || targetPos > max_steps_global) {
             targetPos = 0; // Valor seguro si EEPROM está corrupta o vacía
@@ -365,10 +392,13 @@ void loop() {
 
     // El encoder no tenía límites (a diferencia de ALPACA, que sí los aplica
     // en /move y /sync). En Focuser se acota a [PASOS_MINIMOS, PASOS_MAXIMOS];
-    // el Rotador ya gestiona su propio wrap de 0-360 más abajo.
+    // En el Rotador, a la ventana de los cables: media vuelta a cada lado del
+    // punto neutro, también a mano.
     if (!isRotator) {
         if (targetPos > PASOS_MAXIMOS) targetPos = PASOS_MAXIMOS;
         if (targetPos < PASOS_MINIMOS) targetPos = PASOS_MINIMOS;
+    } else {
+        targetPos = rotadorAcotar(targetPos);
     }
 
     // Parada de emergencia: pulsación corta del botón mientras el motor se
@@ -390,11 +420,11 @@ void loop() {
     // Verificar si se ha solicitado resetear la posición (pulsación larga)
     if (manualControl.checkResetRequest()) {
         if (isRotator) {
-            // En modo rotador, la "posición 0" visual es (POSICION_CENTRAL)
-            // para permitir movimiento en ambas direcciones.
+            // Aquí quedan los cables neutros y el 0: contador y desfase a 0.
+            // No se toca ultimaPosGuardada, para que se guarde en EEPROM.
             targetPos = POSICION_CENTRAL;
             stepper.setCurrentPosition(POSICION_CENTRAL);
-            ultimaPosGuardada = POSICION_CENTRAL;
+            rotadorDesfasePasos = 0;
         } else {
             // En modo focuser estándar, 0 es 0
             targetPos = 0;
@@ -489,11 +519,23 @@ void loop() {
     moviendoAntes = moviendoAhora;
 
     // 4. Guardar posición en EEPROM al detenerse tras un breve retraso
-    if (stepper.distanceToGo() == 0 && targetPos != ultimaPosGuardada) {
+    // El rotador guarda también el desfase del sync, que cambia sin mover
+    // el motor. ultimoDesfaseGuardado arranca imposible para que el primer
+    // guardado escriba siempre el bloque con su marca.
+    static long ultimoDesfaseGuardado = -1;
+    bool pendiente = targetPos != ultimaPosGuardada ||
+                     (isRotator && rotadorDesfasePasos != ultimoDesfaseGuardado);
+    if (stepper.distanceToGo() == 0 && pendiente) {
         if (tiempoUltimoMovimiento == 0) {
             tiempoUltimoMovimiento = millis();
         } else if (millis() - tiempoUltimoMovimiento > SAVE_DELAY_MS) {
-            EEPROM.put(EEPROM_ADDR, targetPos);
+            if (isRotator) {
+                PosicionRotador pr = { MARCA_ROTADOR, targetPos, rotadorDesfasePasos };
+                EEPROM.put(EEPROM_ADDR_ROTADOR, pr);
+                ultimoDesfaseGuardado = rotadorDesfasePasos;
+            } else {
+                EEPROM.put(EEPROM_ADDR, targetPos);
+            }
             EEPROM.commit();
             ultimaPosGuardada = targetPos;
             tiempoUltimoMovimiento = 0;

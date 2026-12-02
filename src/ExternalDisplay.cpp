@@ -1,5 +1,6 @@
 #include "ExternalDisplay.h"
 #include "Config.h"
+#include "RotadorCamino.h"
 
 ExternalDisplay::ExternalDisplay()
     : display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET), _enabled(false),
@@ -132,14 +133,8 @@ void ExternalDisplay::actualizar(long posActual, long posTarget, int multiplicad
     // no queden pegadas visualmente.
     display.setCursor(0, ZONA_INFERIOR_Y);
     if (isRotator) {
-        // Restamos el offset central antes de calcular los grados
-        float grados = (float)(posActual - POSICION_CENTRAL) / PASOS_POR_GRADO;
-
-        // Normalizar 0-360
-        while (grados >= 360.0)
-            grados -= 360.0;
-        while (grados < 0.0)
-            grados += 360.0;
+        // Ángulo con el desfase del sync, ya en 0-360 (RotadorCamino.h)
+        float grados = (float)rotadorGrados(posActual);
 
         // Evitar mostrar 360.0 por redondeo al imprimir con 1 decimal
         if (grados >= 359.95) grados = 0.0;

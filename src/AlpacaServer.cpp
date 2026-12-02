@@ -677,15 +677,12 @@ void AlpacaServer::handleRotatorIsMoving() {
 
 // Converts physical step position to degrees (0-360)
 float AlpacaServer::getRotatorDegrees(long position) {
-    long offset = position - POSICION_CENTRAL;
-    float degrees = (float)offset / PASOS_POR_GRADO;
-    
-    while (degrees < 0) degrees += 360.0;
-    while (degrees >= 360.0) degrees -= 360.0;
-    
+    // Con el desfase del sync (ver RotadorCamino.h).
+    float degrees = (float)rotadorGrados(position);
+
     // Evitar valores extremadamente cercanos a 360 por precisión de float
     if (degrees >= 359.999) degrees = 0.0;
-    
+
     return degrees;
 }
 
@@ -763,9 +760,10 @@ void AlpacaServer::handleRotatorMove() {
     // Normalizar movimiento relativo a una sola vuelta (-360, 360)
     moveDeg = fmod(moveDeg, 360.0);
 
-    // Relativo de verdad: se suma a la posición física, sin pasar por un
-    // ángulo 0-360 (eso hacía que cruzar el 0 diera la vuelta entera).
-    targetPos = stepper.currentPosition() + lround(moveDeg * PASOS_POR_GRADO);
+    // Relativo al ángulo actual, pero sin salir de la ventana de los cables:
+    // si no cabe por ese lado, llega al mismo ángulo por el otro.
+    long actual = stepper.currentPosition();
+    targetPos = rotadorDestinoPasos(actual, rotadorLogico(actual) + lround(moveDeg * PASOS_POR_GRADO));
     sendJsonResponse(doc, clientID, clientTransID);
 }
 
@@ -787,8 +785,8 @@ void AlpacaServer::handleRotatorMoveAbsolute() {
         }
     }
 
-    // Por el camino más corto desde donde está el eje (ver RotadorCamino.h).
-    targetPos = destinoRotadorCortoGrados(stepper.currentPosition(), posArg.toFloat());
+    // Sin salir de la ventana de los cables (ver RotadorCamino.h).
+    targetPos = rotadorDestinoGrados(stepper.currentPosition(), posArg.toFloat());
 
     sendJsonResponse(doc, clientID, clientTransID);
 }
@@ -814,13 +812,14 @@ void AlpacaServer::handleRotatorSync() {
     newPosDeg = fmod(newPosDeg, 360.0);
     if (newPosDeg < 0) newPosDeg += 360.0;
 
-    // Ajustar la posición actual del motor para que getRotatorDegrees() devuelva newPosDeg
-    // Reverse ya no toca los grados: se aplica invirtiendo el pin DIR
-    // (aplicarSentido en main.cpp), así que aquí la cuenta es directa.
-    long newSteps = POSICION_CENTRAL + (long)round(newPosDeg * PASOS_POR_GRADO);
-    
-    stepper.setCurrentPosition(newSteps);
-    targetPos = newSteps;
+    // Solo cambia el desfase para que getRotatorDegrees() devuelva newPosDeg;
+    // el contador sigue contando desde los cables neutros. Como antes, para
+    // el motor donde esté. Reverse no toca los grados: se aplica invirtiendo
+    // el pin DIR (aplicarSentido en main.cpp).
+    long aqui = stepper.currentPosition();
+    stepper.setCurrentPosition(aqui);
+    targetPos = aqui;
+    rotadorSincronizarPasos(aqui, lround(newPosDeg * PASOS_POR_GRADO));
 
     sendJsonResponse(doc, clientID, clientTransID);
 }
@@ -1030,8 +1029,10 @@ void AlpacaServer::handleFactoryReset() {
 
 void AlpacaServer::handleResetPosition() {
     if (isRotator) {
+        // Aquí quedan los cables neutros y el 0: contador y desfase a 0.
         stepper.setCurrentPosition(POSICION_CENTRAL);
         targetPos = POSICION_CENTRAL;
+        rotadorDesfasePasos = 0;
     } else {
         stepper.setCurrentPosition(0);
         targetPos = 0;

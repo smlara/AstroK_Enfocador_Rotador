@@ -130,9 +130,9 @@ void FocuserProtocol::ejecutarComando(String cmd) {
             else if (codigo == "GP") {
                 long pos = _stepper.currentPosition();
                 if (_isRotator) {
-                    // Mapeo especial del rotador: 32768 es el punto 0 lógico
-                    long posLogica = (pos - POSICION_CENTRAL) + 32768L;
-                    enviarRespuestaHex(posLogica);
+                    // Mapeo especial del rotador: 32768 es el punto 0 lógico.
+                    // Va el ángulo (con el desfase del sync), no el contador.
+                    enviarRespuestaHex(rotadorLogico(pos) + 32768L);
                 } else {
                     enviarRespuestaHex(pos);
                 }
@@ -140,8 +140,7 @@ void FocuserProtocol::ejecutarComando(String cmd) {
             else if (codigo == "GN") {
                 long pos = _targetPos;
                 if (_isRotator) {
-                    long posLogica = (pos - POSICION_CENTRAL) + 32768L;
-                    enviarRespuestaHex(posLogica);
+                    enviarRespuestaHex(rotadorLogico(pos) + 32768L);
                 } else {
                     enviarRespuestaHex(pos);
                 }
@@ -164,9 +163,9 @@ void FocuserProtocol::ejecutarComando(String cmd) {
                     if (_isRotator) {
                         // El cliente envía una posición absoluta desplazada respecto a 32768.
                         // 32768 en el protocolo = 0 en nuestro sistema interno.
-                        // Se va por el camino más corto desde donde está el eje.
-                        _targetPos = destinoRotadorCortoPasos(_stepper.currentPosition(),
-                                                              nuevaPos - 32768L);
+                        // Sin salir de la ventana de los cables (RotadorCamino.h).
+                        _targetPos = rotadorDestinoPasos(_stepper.currentPosition(),
+                                                         nuevaPos - 32768L);
                     } else {
                         _targetPos = nuevaPos;
                     }
@@ -176,16 +175,14 @@ void FocuserProtocol::ejecutarComando(String cmd) {
                 if (params.length() > 0) {
                     long p = strtol(params.c_str(), NULL, 16);
                     if (_isRotator) {
-                        // Sync: el cliente envía 'p' (donde 32768 es 0 deg)
-                        long targetLogicalSteps = p - 32768L;
-                        
-                        long pasosPorVuelta = (long)round(360.0 * PASOS_POR_GRADO);
-                        targetLogicalSteps %= pasosPorVuelta;
-                        if (targetLogicalSteps < 0) targetLogicalSteps += pasosPorVuelta;
-                        
-                        long physicalTarget = POSICION_CENTRAL + targetLogicalSteps;
-                        _stepper.setCurrentPosition(physicalTarget);
-                        _targetPos = physicalTarget;
+                        // Sync: el cliente envía 'p' (donde 32768 es 0 deg).
+                        // Solo cambia el desfase; el contador sigue sabiendo
+                        // dónde están los cables neutros. Como antes, para el
+                        // motor donde esté.
+                        long aqui = _stepper.currentPosition();
+                        _stepper.setCurrentPosition(aqui);
+                        _targetPos = aqui;
+                        rotadorSincronizarPasos(aqui, p - 32768L);
                     } else {
                         _stepper.setCurrentPosition(p);
                         _targetPos = p;
