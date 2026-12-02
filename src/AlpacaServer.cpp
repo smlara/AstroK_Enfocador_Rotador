@@ -1,5 +1,6 @@
 #include "AlpacaServer.h"
 #include "Config.h" // For POSICION_CENTRAL, PASOS_POR_GRADO, etc.
+#include "RotadorCamino.h"
 #include <ArduinoJson.h>
 #include <LittleFS.h>
 #include <Preferences.h>
@@ -761,17 +762,10 @@ void AlpacaServer::handleRotatorMove() {
     float moveDeg = posArg.toFloat();
     // Normalizar movimiento relativo a una sola vuelta (-360, 360)
     moveDeg = fmod(moveDeg, 360.0);
-    
-    float currentDeg = getRotatorDegrees(stepper.currentPosition());
-    float targetDeg = currentDeg + moveDeg;
-    
-    // Normalizar target final al rango [0, 360)
-    while (targetDeg >= 360.0) targetDeg -= 360.0;
-    while (targetDeg < 0.0) targetDeg += 360.0;
-    
-    float physicalTargetSteps = targetDeg * PASOS_POR_GRADO;
 
-    targetPos = (long)round(physicalTargetSteps);
+    // Relativo de verdad: se suma a la posición física, sin pasar por un
+    // ángulo 0-360 (eso hacía que cruzar el 0 diera la vuelta entera).
+    targetPos = stepper.currentPosition() + lround(moveDeg * PASOS_POR_GRADO);
     sendJsonResponse(doc, clientID, clientTransID);
 }
 
@@ -793,15 +787,8 @@ void AlpacaServer::handleRotatorMoveAbsolute() {
         }
     }
 
-    float targetLogicalDeg = posArg.toFloat();
-    // Normalizar target a [0, 360)
-    targetLogicalDeg = fmod(targetLogicalDeg, 360.0);
-    if (targetLogicalDeg < 0) targetLogicalDeg += 360.0;
-
-    // Convertir target lógico a posición física absoluta
-    float physicalTargetSteps = targetLogicalDeg * PASOS_POR_GRADO;
-    
-    targetPos = (long)round(physicalTargetSteps);
+    // Por el camino más corto desde donde está el eje (ver RotadorCamino.h).
+    targetPos = destinoRotadorCortoGrados(stepper.currentPosition(), posArg.toFloat());
 
     sendJsonResponse(doc, clientID, clientTransID);
 }

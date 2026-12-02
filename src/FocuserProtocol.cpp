@@ -5,6 +5,7 @@
 #include <ArduinoJson.h>
 #include "mbedtls/base64.h"
 #include "Config.h"
+#include "RotadorCamino.h"
 #include "TMC2226Manager.h"
 #include <Update.h>
 #include <LittleFS.h>
@@ -163,15 +164,9 @@ void FocuserProtocol::ejecutarComando(String cmd) {
                     if (_isRotator) {
                         // El cliente envía una posición absoluta desplazada respecto a 32768.
                         // 32768 en el protocolo = 0 en nuestro sistema interno.
-                        long targetLogicalSteps = nuevaPos - 32768L;
-                        
-                        long pasosPorVuelta = (long)round(360.0 * PASOS_POR_GRADO);
-                        
-                        // Normalización circular de la posición del rotador
-                        targetLogicalSteps %= pasosPorVuelta;
-                        if (targetLogicalSteps < 0) targetLogicalSteps += pasosPorVuelta;
-
-                        _targetPos = POSICION_CENTRAL + targetLogicalSteps;
+                        // Se va por el camino más corto desde donde está el eje.
+                        _targetPos = destinoRotadorCortoPasos(_stepper.currentPosition(),
+                                                              nuevaPos - 32768L);
                     } else {
                         _targetPos = nuevaPos;
                     }
