@@ -64,4 +64,4 @@ Todo está en `src/Config.h`. En este orden:
 
 - No hay driver ASCOM, ALPACA, WiFi ni Bluetooth: solo mando y USB.
 - La configuración se cambia recompilando, no se guarda en la placa.
-- Si el rodillo patina justo en el último milímetro del centrado, solo se nota cuando la señal baja del 80 % del pico. En la simulación eso son unos 1,3 grados de disco.
+- Si el rodillo patina justo al final del centrado, solo se nota cuando la señal baja del 80 % del pico. En la simulación eso son unos 1,3 grados de disco.
